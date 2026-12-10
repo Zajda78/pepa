@@ -1554,7 +1554,7 @@ function updateBoss(e, dt) {
         if (adx > 40 && boxMoveX(e, e.dir * spd * dt) && e.jcd <= 0) { e.vy = -500; e.jcd = 1.2; e.drift = e.dir * 120; }   // překážka: přeskočí
         if (hero.y + hero.h < e.y + e.h - 36 && adx < 230 && e.jcd <= 0) { e.vy = -500; e.jcd = 1.6; e.drift = e.dir * 120; }   // vyskočí za hráčem na plošinu
         else if (e.modeT <= 0) {
-          if (adx < (e.bt === '2' ? 76 : 68) && e.pcd <= 0) { e.mode = 'punch'; e.atkT = .001; e.cn = e.bt === '3' ? 2 : (e.bt === '4' || e.bt === '5') ? 1 : 0; }
+          if (adx < (e.bt === '2' ? 76 : e.bt === '1' ? 54 : 68) && e.pcd <= 0) { e.mode = 'punch'; e.atkT = .001; e.cn = e.bt === '3' ? 2 : (e.bt === '4' || e.bt === '5') ? 1 : 0; }
           else pickAttack(e, adx);
         }
       }
@@ -1563,7 +1563,7 @@ function updateBoss(e, dt) {
     case 'punch': {
       e.atkT += dt * (e.bt === '3' ? 1.7 : (e.bt === '4' || e.bt === '5') ? 1.4 : 1);
       if (e.atkT > .15 && e.atkT < .42) {
-        const zw = e.bt === '2' ? 56 : 48, zx = e.dir > 0 ? e.x + e.w : e.x - zw;
+        const zw = e.bt === '2' ? 56 : e.bt === '1' ? 32 : 48, zx = e.dir > 0 ? e.x + e.w : e.x - zw;
         if (zx < hero.x + HB_W && zx + zw > hero.x && e.y + 8 < hero.y + hero.h && e.y + e.h > hero.y) { if (hurtHero()) return true; }
       }
       if (e.atkT > .6) {
