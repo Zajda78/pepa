@@ -2678,7 +2678,7 @@ function update(dt) {
     if (onLad() && (keys.jump || (keys.down && !hero.ground))) hero.climb = true;
     else if (hero.ground && keys.down && tileAt(Math.floor((hero.x + HB_W / 2) / T), Math.floor((hero.y + hero.h + 2) / T)) === 'H') { hero.climb = true; hero.y += 8; }
   }
-  if (rollPressed) { const any = rollAny; rollPressed = false; rollAny = false; if ((arenaLocked || any) && hero.ground && !hero.climb && hero.roll <= 0 && hero.rollCd <= 0 && !(keys.down && onLad())) { hero.roll = .4; hero.rollCd = .95; hero.inv = Math.max(hero.inv, .45); for (let i = 0; i < 6; i++) particles.push({x: hero.x + HB_W / 2, y: hero.y + hero.h, vx: -hero.face * (40 + Math.random() * 80), vy: -Math.random() * 60, t: .35, c: '#cfd8ff'}); } }
+  if (rollPressed) { const any = rollAny; rollPressed = false; rollAny = false; if ((arenaLocked || any) && hero.ground && !hero.climb && hero.roll <= 0 && hero.rollCd <= 0 && !(keys.down && onLad())) { hero.roll = .4; hero.rollCd = .95; hero.inv = Math.max(hero.inv, .6); for (let i = 0; i < 6; i++) particles.push({x: hero.x + HB_W / 2, y: hero.y + hero.h, vx: -hero.face * (40 + Math.random() * 80), vy: -Math.random() * 60, t: .35, c: '#cfd8ff'}); } }
   const wantCrouch = (hero.roll > 0 || (keys.down && hero.ground && !onLad())) && !hero.climb;
   { const cb = $id('crouch'); const ic = arenaLocked ? '🌀' : '⬇️'; if (cb && cb.dataset.ic !== ic) { cb.dataset.ic = ic; cb.textContent = ic; } }
   if (wantCrouch && !hero.crouch) { hero.crouch = true; hero.y += HB_H - CROUCH_H; hero.h = CROUCH_H; }
@@ -3358,6 +3358,7 @@ function drawHero() {
   else { row = ROW.idle; frame = Math.floor(hero.animT * 3) % 4; }
   if (state === 'win') { row = ROW.jump; frame = Math.floor(hero.animT * 3) % 2 + 1; }
   const h = SPR_H, w = FW / FH * h;
+  if (hero.roll > 0) { ctx.save(); ctx.globalAlpha = .35; ctx.fillStyle = '#9fd0ff'; ctx.shadowColor = '#9fd0ff'; ctx.shadowBlur = 16; ctx.beginPath(); ctx.arc(hero.x + HB_W / 2, hero.y + hero.h / 2, 26, 0, 6.283); ctx.fill(); ctx.restore(); }
   ctx.save();
   if (hero.roll > 0) ctx.globalAlpha = .7; else if (hero.inv > 0 && Math.floor(hero.inv * 14) % 2) ctx.globalAlpha = .35;
   ctx.translate(hero.x + HB_W / 2, hero.y + hero.h + 1);
