@@ -703,8 +703,8 @@ const ROW = {idle: 0, attack: 1, jump: 2, sprint: 3};
 
 // ================= Ovládání =================
 const keys = {left: false, right: false, jump: false, atk: false, down: false};
-let jumpPressed = false, atkPressed = false, rollPressed = false;
-const press = k => { if (!keys[k]) { if (k === 'jump') jumpPressed = true; if (k === 'atk') atkPressed = true; if (k === 'down') rollPressed = true; } keys[k] = true; };
+let jumpPressed = false, atkPressed = false, rollPressed = false, rollAny = false;
+const press = k => { if (!keys[k]) { if (k === 'jump') jumpPressed = true; if (k === 'atk') atkPressed = true; if (k === 'down') rollPressed = true; if (k === 'roll') { rollPressed = true; rollAny = true; } } keys[k] = true; };
 const PADS = [['left', 'left'], ['right', 'right'], ['jump', 'jump'], ['atk', 'atk'], ['crouch', 'down']].map(([id, k]) => ({el: document.getElementById(id), k, ids: new Set()}));
 const padHit = (x, y) => {
   const L = PADS[0], R = PADS[1];
@@ -739,7 +739,7 @@ cv.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' || e.but
 addEventListener('pointerup', e => { if (e.pointerType === 'mouse' && mouseAtk) { mouseAtk = false; keys.atk = false; } }, {capture: true});
 cv.addEventListener('contextmenu', e => e.preventDefault());
 const KEYMAP = {ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
-  ArrowUp: 'jump', ArrowDown: 'down', KeyS: 'down', KeyW: 'jump', Space: 'jump', KeyZ: 'jump', KeyX: 'atk', KeyJ: 'atk'};
+  ArrowUp: 'jump', ArrowDown: 'down', KeyS: 'down', ShiftLeft: 'roll', ShiftRight: 'roll', KeyC: 'roll', KeyW: 'jump', Space: 'jump', KeyZ: 'jump', KeyX: 'atk', KeyJ: 'atk'};
 addEventListener('keydown', e => {
   if (state === 'talk') {
     if (['Enter', 'Space', 'KeyE'].includes(e.code)) { e.preventDefault(); dlgAdvance(); }
@@ -765,10 +765,15 @@ function showDiff() {
   state = 'menu';
   overlay('<div class="panel"><h1>Vyber obtížnost</h1><div style="display:grid;gap:10px;margin:14px 0">' + ['mid', 'hard', 'extreme'].map(k => '<button class="b ' + (k === 'extreme' ? 'alt' : 'gold') + '" data-act="setdiff" data-d="' + k + '">' + DIFFS[k].ic + ' ' + DIFFS[k].n + '<br><small>' + DIFFS[k].ds + '</small></button>').join('') + '</div>' + (DIFF ? '<button class="b alt" data-act="menu">Zpět</button>' : '') + '</div>');
 }
+function grantBossPerks() {   // každý má od začátku Bumerang, Bufet i Le Bandit
+  setFlag('foodshop'); setFlag('slots');
+  if (!owned.includes('boom')) { owned.push('boom'); try { localStorage.setItem('pepa_owned', JSON.stringify(owned)); } catch (e) {} }
+}
 function showMenu() {
+  grantBossPerks();
   if (!DIFF) { showDiff(); return; }
   state = 'menu'; driveOff();
-  let h = '<div class="panel"><h1>Pepa a koza</h1><p>Pepa se zamiloval. Dostaň ho až ke koze! &nbsp;·&nbsp; ▼ / S = skrčení</p><div class="row">' + coinChip(wallet) + gemChip() +
+  let h = '<div class="panel"><h1>Pepa a koza</h1><p>Pepa se zamiloval. Dostaň ho až ke koze! &nbsp;·&nbsp; ▼ / S = skrčení · Shift / C = kotoul (bez nezranitelnosti)</p><div class="row">' + coinChip(wallet) + gemChip() +
     '</div><div class="topbar"><button class="tbtn shop" data-act="shop"><i>🛒</i>Obchod</button>' + (flag('foodshop') ? '<button class="tbtn food" data-act="foodshop"><i>🍔</i>Bufet</button>' : '<button class="tbtn" disabled title="Odemkne Tony"><i>🔒</i>Bufet</button>') + (flag('slots') ? '<button class="tbtn slot" data-act="slots"><i>🎰</i>Le Bandit</button>' : '<button class="tbtn" disabled title="Odemkne Rival"><i>🔒</i>Le Bandit</button>') + '<button class="tbtn diff ' + DIFF + '" data-act="diff"><i>⚔</i>' + DIFFS[DIFF].n + '</button><button class="tbtn" data-act="fs"><i>⛶</i>Celá obrazovka</button></div><div id="lvls">';
   const CHAP = [{n: 'Škola', ic: '🏫', from: 0, to: 6}, {n: 'Dvůr a pole', ic: '🌾', from: 7, to: 13}, {n: 'Statek', ic: '🐐', from: 14, to: LEVELS.length - 1}];
   const done = i => best[i] != null, isLockL = i => !DEV && i + 1 > unlocked, isLock = i => isLockL(i) || (!DEV && driveBestGet(i >= 14 ? 2 : i >= 7 ? 1 : 0) === null);
@@ -2673,9 +2678,9 @@ function update(dt) {
     if (onLad() && (keys.jump || (keys.down && !hero.ground))) hero.climb = true;
     else if (hero.ground && keys.down && tileAt(Math.floor((hero.x + HB_W / 2) / T), Math.floor((hero.y + hero.h + 2) / T)) === 'H') { hero.climb = true; hero.y += 8; }
   }
-  if (rollPressed) { rollPressed = false; if (false && hero.ground && !hero.climb && hero.roll <= 0 && hero.rollCd <= 0 && !(keys.down && onLad())) { hero.roll = .4; hero.rollCd = .95; hero.inv = Math.max(hero.inv, .45); for (let i = 0; i < 6; i++) particles.push({x: hero.x + HB_W / 2, y: hero.y + hero.h, vx: -hero.face * (40 + Math.random() * 80), vy: -Math.random() * 60, t: .35, c: '#cfd8ff'}); } }
+  if (rollPressed) { const any = rollAny; rollPressed = false; rollAny = false; if ((arenaLocked || any) && hero.ground && !hero.climb && hero.roll <= 0 && hero.rollCd <= 0 && !(keys.down && onLad())) { hero.roll = .4; hero.rollCd = .95; for (let i = 0; i < 6; i++) particles.push({x: hero.x + HB_W / 2, y: hero.y + hero.h, vx: -hero.face * (40 + Math.random() * 80), vy: -Math.random() * 60, t: .35, c: '#cfd8ff'}); } }
   const wantCrouch = (hero.roll > 0 || (keys.down && hero.ground && !onLad())) && !hero.climb;
-  { const cb = $id('crouch'); const ic = '⬇️'; if (cb && cb.dataset.ic !== ic) { cb.dataset.ic = ic; cb.textContent = ic; } }
+  { const cb = $id('crouch'); const ic = arenaLocked ? '🌀' : '⬇️'; if (cb && cb.dataset.ic !== ic) { cb.dataset.ic = ic; cb.textContent = ic; } }
   if (wantCrouch && !hero.crouch) { hero.crouch = true; hero.y += HB_H - CROUCH_H; hero.h = CROUCH_H; }
   else if (!wantCrouch && hero.crouch) {
     const ny = hero.y - (HB_H - CROUCH_H), tr = Math.floor(ny / T);
